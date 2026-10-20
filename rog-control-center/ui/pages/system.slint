@@ -643,7 +643,7 @@ export component PageSystem inherits Rectangle {
                 help_text: @tr("ppt_pl1_spl_help" => "Long-term CPU power limit that affects sustained workload performance. Higher values may increase heat and power consumption.");
                 minimum: SystemPageData.ppt_pl1_spl.min;
                 maximum: SystemPageData.ppt_pl1_spl.max;
-                value: SystemPageData.ppt_pl1_spl.current;
+                value <=> SystemPageData.ppt_pl1_spl.current;
                 enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
                 has_reset: true;
                 cb_do_reset => {
@@ -661,7 +661,7 @@ export component PageSystem inherits Rectangle {
                 help_text: @tr("ppt_pl2_sppt_help" => "Short-term CPU power limit for boost periods. Controls maximum power during brief high-performance bursts.");
                 minimum: SystemPageData.ppt_pl2_sppt.min;
                 maximum: SystemPageData.ppt_pl2_sppt.max;
-                value: SystemPageData.ppt_pl2_sppt.current;
+                value <=> SystemPageData.ppt_pl2_sppt.current;
                 enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
                 has_reset: true;
                 cb_do_reset => {
@@ -679,7 +679,7 @@ export component PageSystem inherits Rectangle {
                 help_text: @tr("ppt_pl3_fppt_help" => "Ultra-short duration power limit for instantaneous CPU bursts. Affects responsiveness during sudden workload spikes.");
                 minimum: SystemPageData.ppt_pl3_fppt.min;
                 maximum: SystemPageData.ppt_pl3_fppt.max;
-                value: SystemPageData.ppt_pl3_fppt.current;
+                value <=> SystemPageData.ppt_pl3_fppt.current;
                 enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
                 has_reset: true;
                 cb_do_reset => {
@@ -696,7 +696,7 @@ export component PageSystem inherits Rectangle {
                 help_text: @tr("ppt_fppt_help" => "Ultra-short duration power limit for system package. Controls maximum power during millisecond-scale load spikes.");
                 minimum: SystemPageData.ppt_fppt.min;
                 maximum: SystemPageData.ppt_fppt.max;
-                value: SystemPageData.ppt_fppt.current;
+                value <=> SystemPageData.ppt_fppt.current;
                 enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
                 has_reset: true;
                 cb_do_reset => {
@@ -714,7 +714,7 @@ export component PageSystem inherits Rectangle {
                 help_text: @tr("ppt_apu_sppt_help" => "Long-term power limit for integrated graphics and CPU combined. Affects sustained performance of APU-based workloads.");
                 minimum: SystemPageData.ppt_apu_sppt.min;
                 maximum: SystemPageData.ppt_apu_sppt.max;
-                value: SystemPageData.ppt_apu_sppt.current;
+                value <=> SystemPageData.ppt_apu_sppt.current;
                 enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
                 has_reset: true;
                 cb_do_reset => {
@@ -732,7 +732,7 @@ export component PageSystem inherits Rectangle {
                 help_text: @tr("ppt_platform_sppt_help" => "Overall system power limit for sustained operations. Controls total platform power consumption over extended periods.");
                 minimum: SystemPageData.ppt_platform_sppt.min;
                 maximum: SystemPageData.ppt_platform_sppt.max;
-                value: SystemPageData.ppt_platform_sppt.current;
+                value <=> SystemPageData.ppt_platform_sppt.current;
                 enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
                 has_reset: true;
                 cb_do_reset => {
@@ -750,7 +750,7 @@ export component PageSystem inherits Rectangle {
                 help_text: @tr("nv_dynamic_boost_help" => "Additional power allocation for GPU dynamic boost. Higher values increase GPU performance but generate more heat.");
                 minimum: SystemPageData.nv_dynamic_boost.min;
                 maximum: SystemPageData.nv_dynamic_boost.max;
-                value: SystemPageData.nv_dynamic_boost.current;
+                value <=> SystemPageData.nv_dynamic_boost.current;
                 enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
                 has_reset: true;
                 cb_do_reset => {
@@ -768,7 +768,7 @@ export component PageSystem inherits Rectangle {
                 help_text: @tr("nv_tgp_help" => "Total graphics power limit for the dedicated NVIDIA GPU. Higher values can improve performance at the cost of additional heat and power draw.");
                 minimum: SystemPageData.nv_tgp.min;
                 maximum: SystemPageData.nv_tgp.max;
-                value: SystemPageData.nv_tgp.current;
+                value <=> SystemPageData.nv_tgp.current;
                 enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
                 has_reset: true;
                 cb_do_reset => {
@@ -786,7 +786,7 @@ export component PageSystem inherits Rectangle {
                 help_text: @tr("nv_temp_target_help" => "Maximum GPU temperature threshold in Celsius. GPU will throttle to maintain temperature below this limit.");
                 minimum: SystemPageData.nv_temp_target.min;
                 maximum: SystemPageData.nv_temp_target.max;
-                value: SystemPageData.nv_temp_target.current;
+                value <=> SystemPageData.nv_temp_target.current;
                 enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
                 has_reset: true;
                 cb_do_reset => {
