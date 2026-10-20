@@ -83,7 +83,7 @@ fn get_system_conn_blocking() -> Result<&'static Connection, zbus::Error> {
     Ok(BLOCKING_CONN.get_or_init(|| conn))
 }
 
-async fn get_system_conn() -> Result<&'static zbus::Connection, zbus::Error> {
+pub(crate) async fn get_system_conn() -> Result<&'static zbus::Connection, zbus::Error> {
     ASYNC_CONN
         .get_or_try_init(|| async { zbus::Connection::system().await })
         .await

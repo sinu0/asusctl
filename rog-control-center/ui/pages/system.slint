@@ -174,6 +174,12 @@ export global SystemPageData {
     in-out property <float> igpu_usage_val: -1.0;
     in-out property <bool> has_igpu: false;
     in-out property <bool> dgpu_suspended: false;
+
+    // Set when an external tuning provider backs the power limit controls
+    // above because the firmware attributes are unavailable. The provider then
+    // decides when tuning is allowed instead of the fan curve check.
+    in-out property <bool> power_provider_active: false;
+    in-out property <string> power_provider_blocked: ""; // reason, empty when allowed
 }
 
 export component PageSystem inherits Rectangle {
@@ -194,6 +200,11 @@ export component PageSystem inherits Rectangle {
         (active_profile_value == 1 && (FanPageData.performance_cpu_enabled || FanPageData.performance_gpu_enabled || FanPageData.performance_mid_enabled)) ||
         ((active_profile_value == 2 || active_profile_value == 3) && (FanPageData.quiet_cpu_enabled || FanPageData.quiet_gpu_enabled || FanPageData.quiet_mid_enabled));
     property <bool> ppt_unlocked: fan_curve_active;
+    // Limits backed by a tuning provider follow its readiness instead of the
+    // tuning toggle and the fan curve check, which apply to asusd only.
+    property <bool> ppt_editable: SystemPageData.power_provider_active
+        ? SystemPageData.power_provider_blocked == ""
+        : SystemPageData.enable_ppt_group && ppt_unlocked;
     clip: true;
 
     ScrollView {
@@ -592,7 +603,7 @@ export component PageSystem inherits Rectangle {
                 }
             }
 
-            if (SystemPageData.ppt_pl1_spl.max > 0 && SystemPageData.ppt_pl1_spl.current != -1) || (SystemPageData.ppt_pl2_sppt.max > 0 && SystemPageData.ppt_pl2_sppt.current != -1) || (SystemPageData.ppt_pl3_fppt.max > 0 && SystemPageData.ppt_pl3_fppt.current != -1) || (SystemPageData.ppt_fppt.max > 0 && SystemPageData.ppt_fppt.current != -1) || (SystemPageData.ppt_apu_sppt.max > 0 && SystemPageData.ppt_apu_sppt.current != -1) || (SystemPageData.nv_tgp.max > 0 && SystemPageData.nv_tgp.current != -1) || (SystemPageData.nv_temp_target.max > 0 && SystemPageData.nv_temp_target.current != -1) || (SystemPageData.nv_dynamic_boost.max > 0 && SystemPageData.nv_dynamic_boost.current != -1): HorizontalLayout {
+            if !SystemPageData.power_provider_active && ((SystemPageData.ppt_pl1_spl.max > 0 && SystemPageData.ppt_pl1_spl.current != -1) || (SystemPageData.ppt_pl2_sppt.max > 0 && SystemPageData.ppt_pl2_sppt.current != -1) || (SystemPageData.ppt_pl3_fppt.max > 0 && SystemPageData.ppt_pl3_fppt.current != -1) || (SystemPageData.ppt_fppt.max > 0 && SystemPageData.ppt_fppt.current != -1) || (SystemPageData.ppt_apu_sppt.max > 0 && SystemPageData.ppt_apu_sppt.current != -1) || (SystemPageData.nv_tgp.max > 0 && SystemPageData.nv_tgp.current != -1) || (SystemPageData.nv_temp_target.max > 0 && SystemPageData.nv_temp_target.current != -1) || (SystemPageData.nv_dynamic_boost.max > 0 && SystemPageData.nv_dynamic_boost.current != -1)): HorizontalLayout {
                 padding-right: 10px;
                 padding-left: 10px;
                 alignment: LayoutAlignment.space-between;
@@ -623,7 +634,21 @@ export component PageSystem inherits Rectangle {
                 }
             }
 
-            if !fan_curve_active: Rectangle {
+            if SystemPageData.power_provider_blocked != "": Rectangle {
+                background: #665500;
+                max-height: 30px;
+                VerticalBox {
+                    Text {
+                        text: SystemPageData.power_provider_blocked;
+                        font-size: 14px;
+                        color: white;
+                        horizontal-alignment: TextHorizontalAlignment.center;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            if !SystemPageData.power_provider_active && !fan_curve_active: Rectangle {
                 background: #665500;
                 max-height: 30px;
                 VerticalBox {
@@ -644,7 +669,7 @@ export component PageSystem inherits Rectangle {
                 minimum: SystemPageData.ppt_pl1_spl.min;
                 maximum: SystemPageData.ppt_pl1_spl.max;
                 value <=> SystemPageData.ppt_pl1_spl.current;
-                enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
+                enabled: ppt_editable;
                 has_reset: true;
                 cb_do_reset => {
                     SystemPageData.cb_default_ppt_pl1_spl();
@@ -662,7 +687,7 @@ export component PageSystem inherits Rectangle {
                 minimum: SystemPageData.ppt_pl2_sppt.min;
                 maximum: SystemPageData.ppt_pl2_sppt.max;
                 value <=> SystemPageData.ppt_pl2_sppt.current;
-                enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
+                enabled: ppt_editable;
                 has_reset: true;
                 cb_do_reset => {
                     SystemPageData.cb_default_ppt_pl2_sppt();
@@ -680,7 +705,7 @@ export component PageSystem inherits Rectangle {
                 minimum: SystemPageData.ppt_pl3_fppt.min;
                 maximum: SystemPageData.ppt_pl3_fppt.max;
                 value <=> SystemPageData.ppt_pl3_fppt.current;
-                enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
+                enabled: ppt_editable;
                 has_reset: true;
                 cb_do_reset => {
                     SystemPageData.cb_default_ppt_pl3_fppt();
@@ -697,7 +722,7 @@ export component PageSystem inherits Rectangle {
                 minimum: SystemPageData.ppt_fppt.min;
                 maximum: SystemPageData.ppt_fppt.max;
                 value <=> SystemPageData.ppt_fppt.current;
-                enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
+                enabled: ppt_editable;
                 has_reset: true;
                 cb_do_reset => {
                     SystemPageData.cb_default_ppt_fppt();
@@ -715,7 +740,7 @@ export component PageSystem inherits Rectangle {
                 minimum: SystemPageData.ppt_apu_sppt.min;
                 maximum: SystemPageData.ppt_apu_sppt.max;
                 value <=> SystemPageData.ppt_apu_sppt.current;
-                enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
+                enabled: ppt_editable;
                 has_reset: true;
                 cb_do_reset => {
                     SystemPageData.cb_default_ppt_apu_sppt();
@@ -733,7 +758,7 @@ export component PageSystem inherits Rectangle {
                 minimum: SystemPageData.ppt_platform_sppt.min;
                 maximum: SystemPageData.ppt_platform_sppt.max;
                 value <=> SystemPageData.ppt_platform_sppt.current;
-                enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
+                enabled: ppt_editable;
                 has_reset: true;
                 cb_do_reset => {
                     SystemPageData.cb_default_ppt_platform_sppt();
@@ -751,7 +776,7 @@ export component PageSystem inherits Rectangle {
                 minimum: SystemPageData.nv_dynamic_boost.min;
                 maximum: SystemPageData.nv_dynamic_boost.max;
                 value <=> SystemPageData.nv_dynamic_boost.current;
-                enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
+                enabled: ppt_editable;
                 has_reset: true;
                 cb_do_reset => {
                     SystemPageData.cb_default_nv_dynamic_boost();
@@ -769,7 +794,7 @@ export component PageSystem inherits Rectangle {
                 minimum: SystemPageData.nv_tgp.min;
                 maximum: SystemPageData.nv_tgp.max;
                 value <=> SystemPageData.nv_tgp.current;
-                enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
+                enabled: ppt_editable;
                 has_reset: true;
                 cb_do_reset => {
                     SystemPageData.cb_default_nv_tgp();
@@ -787,7 +812,7 @@ export component PageSystem inherits Rectangle {
                 minimum: SystemPageData.nv_temp_target.min;
                 maximum: SystemPageData.nv_temp_target.max;
                 value <=> SystemPageData.nv_temp_target.current;
-                enabled: SystemPageData.enable_ppt_group && ppt_unlocked;
+                enabled: ppt_editable;
                 has_reset: true;
                 cb_do_reset => {
                     SystemPageData.cb_default_nv_temp_target();

@@ -1,7 +1,8 @@
 import { Palette, TabWidget, Button, CheckBox, ScrollView } from "std-widgets.slint";
 import { Graph, Node } from "../widgets/graph.slint";
-import { SystemToggle, SystemDropdown } from "../widgets/common.slint";
+import { RogItem, SystemSlider, SystemToggle, SystemDropdown } from "../widgets/common.slint";
 import { Profile, FanType, FanPageData } from "../types/fan_types.slint";
+import { AttrMinMax, SystemPageData } from "system.slint";
 
 export global GPUPageData {
     in-out property <int> gpu_mode_index: 0; // index into gpu_modes
@@ -21,6 +22,25 @@ export global GPUPageData {
     in-out property <[string]> apu_mem_choices: []; // available choices, in display order
     in-out property <bool> apu_mem_present: false; // false when apu_mem is not available
     callback cb_set_apu_mem(int);
+
+    // External tuning provider. It follows the platform profile; power limits
+    // are shown on the System page and this section holds what has no
+    // firmware equivalent. An empty name means no provider is running.
+    in-out property <string> tuning_provider: "";
+    in-out property <string> tuning_status: "";
+
+    in-out property <bool> tuning_cooling_required: false;
+    in-out property <bool> tuning_cooling_confirmed: false;
+    in-out property <bool> tuning_cooling_confirmable: false;
+    callback cb_tuning_confirm_cooling();
+
+    // A clock control is hidden while its range is empty.
+    in-out property <bool> tuning_clocks_enabled: false;
+    in-out property <AttrMinMax> tuning_core_offset: { min: 0, max: 0, current: 0 };
+    in-out property <AttrMinMax> tuning_memory_offset: { min: 0, max: 0, current: 0 };
+    in-out property <AttrMinMax> tuning_clock_limit: { min: 0, max: 0, current: 0 }; // 0 = driver default
+    callback cb_tuning_offsets(/* core */ int, /* memory */ int);
+    callback cb_tuning_clock_limit(int);
 }
 
 export component PageGPU inherits Rectangle {
@@ -133,6 +153,103 @@ export component PageGPU inherits Rectangle {
                     toggled(checked) => {
                         GPUPageData.cb_disable_nvidia_powerd_on_battery(checked);
                     }
+                }
+            }
+
+            if GPUPageData.tuning_provider != "": Rectangle {
+                background: Palette.alternate-background;
+                border-color: Palette.border;
+                border-width: 1px;
+                border-radius: 2px;
+                height: 36px;
+                Text {
+                    font-size: 16px;
+                    color: Palette.control-foreground;
+                    horizontal-alignment: TextHorizontalAlignment.center;
+                    text: GPUPageData.tuning_provider;
+                }
+            }
+
+            if GPUPageData.tuning_provider != "" && GPUPageData.tuning_cooling_required: RogItem {
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    Text {
+                        vertical-alignment: TextVerticalAlignment.center;
+                        color: Palette.control-foreground;
+                        text: GPUPageData.tuning_cooling_confirmed
+                            ? @tr("Cooling confirmed")
+                            : @tr("Cooling confirmation required");
+                    }
+                    Button {
+                        text: @tr("Confirm cooling");
+                        enabled: GPUPageData.tuning_cooling_confirmable && !GPUPageData.tuning_cooling_confirmed;
+                        clicked => {
+                            GPUPageData.cb_tuning_confirm_cooling()
+                        }
+                    }
+                }
+            }
+
+            if GPUPageData.tuning_provider != "" && SystemPageData.power_provider_blocked != "": Rectangle {
+                background: #665500;
+                max-height: 30px;
+                Text {
+                    text: SystemPageData.power_provider_blocked;
+                    font-size: 14px;
+                    color: white;
+                    horizontal-alignment: TextHorizontalAlignment.center;
+                    wrap: word-wrap;
+                }
+            }
+
+            if GPUPageData.tuning_provider != "": RogItem {
+                Text {
+                    x: 10px;
+                    width: parent.width - 20px;
+                    vertical-alignment: TextVerticalAlignment.center;
+                    color: Palette.control-foreground;
+                    text: GPUPageData.tuning_status;
+                    overflow: elide;
+                }
+            }
+
+            if GPUPageData.tuning_core_offset.max > GPUPageData.tuning_core_offset.min: SystemSlider {
+                text: @tr("GPU Core Offset (MHz)");
+                title: @tr("GPU Core Clock Offset");
+                help_text: @tr("Graphics clock offset. Stability depends on the individual GPU.");
+                minimum: GPUPageData.tuning_core_offset.min;
+                maximum: GPUPageData.tuning_core_offset.max;
+                value <=> GPUPageData.tuning_core_offset.current;
+                enabled: GPUPageData.tuning_clocks_enabled;
+                released(value) => {
+                    GPUPageData.cb_tuning_offsets(Math.round(value), Math.round(GPUPageData.tuning_memory_offset.current))
+                }
+            }
+
+            if GPUPageData.tuning_memory_offset.max > GPUPageData.tuning_memory_offset.min: SystemSlider {
+                text: @tr("GPU Memory Offset (MHz)");
+                title: @tr("GPU Memory Clock Offset");
+                help_text: @tr("Memory transfer rate offset. Stability depends on the individual GPU.");
+                minimum: GPUPageData.tuning_memory_offset.min;
+                maximum: GPUPageData.tuning_memory_offset.max;
+                value <=> GPUPageData.tuning_memory_offset.current;
+                enabled: GPUPageData.tuning_clocks_enabled;
+                released(value) => {
+                    GPUPageData.cb_tuning_offsets(Math.round(GPUPageData.tuning_core_offset.current), Math.round(value))
+                }
+            }
+
+            if GPUPageData.tuning_clock_limit.max > 0: SystemSlider {
+                text: @tr("Maximum GPU Clock (MHz)");
+                title: @tr("Maximum GPU Clock");
+                help_text: @tr("Upper limit for the graphics clock. Zero restores the driver default.");
+                minimum: 0;
+                maximum: GPUPageData.tuning_clock_limit.max;
+                value <=> GPUPageData.tuning_clock_limit.current;
+                enabled: GPUPageData.tuning_clocks_enabled;
+                released(value) => {
+                    GPUPageData.cb_tuning_clock_limit(Math.round(value))
                 }
             }
         }

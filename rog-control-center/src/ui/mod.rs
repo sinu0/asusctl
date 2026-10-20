@@ -4,6 +4,7 @@ pub mod setup_fans;
 pub mod setup_gpu;
 pub mod setup_slash;
 pub mod setup_system;
+pub mod setup_tuning_provider;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -188,6 +189,7 @@ pub fn setup_window(
 
     // Populate GPU page choices and callbacks
     setup_gpu::setup_gpu_page(&ui);
+    setup_tuning_provider::setup_tuning_provider(&ui, app_state);
 
     ui
 }
