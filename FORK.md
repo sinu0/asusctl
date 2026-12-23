@@ -13,12 +13,15 @@ upstream. Without a running provider the UI behaves exactly like upstream.
 
 ## What the fork changes
 
-The `tuning-provider` branch is upstream `main` plus three commits:
+The `tuning-provider` branch is upstream `main` plus:
 
 1. a fix that keeps the power limit sliders in sync after dragging them, which
    also affects upstream and could be proposed there;
 2. the tuning provider support;
-3. this documentation.
+3. two fixes that also affect upstream: a second instance no longer takes over
+   the bus name of the first, and on battery the dGPU is read once a minute, so
+   an open window does not keep it awake;
+4. this documentation.
 
 The files they touch:
 
@@ -29,6 +32,8 @@ The files they touch:
 | `rog-control-center/ui/pages/system.slint`           | slider binding fix, provider gating           |
 | `rog-control-center/src/ui/mod.rs`                   | starts the provider client                    |
 | `rog-control-center/src/zbus_proxies.rs`             | shares the system bus connection in the crate |
+| `rog-control-center/src/main.rs`                     | single instance fix                           |
+| `rog-control-center/src/ui/setup_system.rs`          | dGPU telemetry interval on battery            |
 | `rog-control-center/Cargo.toml`                      | `serde_json` dependency                       |
 | `FORK.md`, `TUNING_PROVIDER.md`                      | this documentation                            |
 
