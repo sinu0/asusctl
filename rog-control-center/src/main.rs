@@ -101,6 +101,9 @@ fn main() -> Result<()> {
         .block_on(async {
             zbus::connection::Builder::session()?
                 .name(ZBUS_IFACE)?
+                // By default a second instance started at the same moment takes
+                // the name over and both keep running.
+                .replace_existing_names(false)
                 .serve_at(ZBUS_PATH, state_zbus)?
                 .build()
                 .await
