@@ -25,7 +25,7 @@ forwards user input back to it:
 
 Every method returns a JSON string: `GetCapabilities` returns the
 capabilities, all other methods return the resulting state. A rejected request
-is a D-Bus error, and its message is shown in the status line.
+is a D-Bus error, and its message is shown as a notification in the window.
 
 | Method             | Arguments                                   |
 | ------------------ | ------------------------------------------- |

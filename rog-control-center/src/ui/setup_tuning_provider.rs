@@ -15,6 +15,7 @@ use log::{debug, warn};
 use serde::Deserialize;
 use slint::ComponentHandle;
 
+use super::show_toast;
 use crate::zbus_proxies::{AppState, get_system_conn};
 use crate::{AttrMinMax, GPUPageData, MainWindow, SystemPageData};
 
@@ -373,9 +374,12 @@ impl Provider {
                 .call::<_, _, String>(method, &args)
                 .await
                 .and_then(decode::<State>);
-            let failed = result.is_err();
+            let refused = result.as_ref().err().cloned();
             provider.show(result, method);
-            if failed {
+            if let Some(error) = refused {
+                // The next state replaces the status line at once.
+                let message = format!("{method}: {error}").into();
+                show_toast("".into(), message, provider.ui.clone(), Err(error));
                 provider.show(provider.state().await, "GetState");
             }
         });
