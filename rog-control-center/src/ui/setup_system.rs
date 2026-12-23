@@ -1,4 +1,5 @@
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use concat_idents::concat_idents;
 use log::{debug, error};
@@ -19,6 +20,16 @@ const MINMAX: AttrMinMax = AttrMinMax {
     max: 0,
     current: -1.0,
 };
+
+/// Reading an NVIDIA dGPU through NVML keeps it awake for tens of seconds. On
+/// battery the readings are spaced out enough for it to suspend in between.
+const GPU_TELEMETRY_BATTERY_INTERVAL: Duration = Duration::from_secs(60);
+
+/// Whether to read the GPUs again. A suspended dGPU is never queried, only its
+/// power state is, so that needs no spacing.
+fn gpu_telemetry_due(on_battery: bool, dgpu_suspended: bool, age: Option<Duration>) -> bool {
+    !on_battery || dgpu_suspended || age.is_none_or(|age| age >= GPU_TELEMETRY_BATTERY_INTERVAL)
+}
 
 pub fn setup_system_page(
     ui: &MainWindow,
@@ -104,6 +115,8 @@ pub fn setup_system_page(
     tokio::spawn(async move {
         let mut prev_ticks = rog_platform::cpu::read_cpu_ticks();
         let mut power = rog_platform::power::AsusPower::new().ok();
+        let mut gpu_telemetry = rog_platform::gpu_pci::GpuTelemetry::default();
+        let mut gpu_read_at: Option<Instant> = None;
         loop {
             let visible = app_state
                 .try_lock()
@@ -143,7 +156,17 @@ pub fn setup_system_page(
             };
 
             let cpu_temp = rog_platform::cpu::get_cpu_temp();
-            let gpu_telemetry = rog_platform::gpu_pci::get_gpu_telemetry();
+            let on_battery = power
+                .as_ref()
+                .is_some_and(|p| p.get_online().is_ok_and(|online| online == 0));
+            if gpu_telemetry_due(
+                on_battery,
+                gpu_telemetry.dgpu_suspended,
+                gpu_read_at.map(|at| at.elapsed()),
+            ) {
+                gpu_telemetry = rog_platform::gpu_pci::get_gpu_telemetry();
+                gpu_read_at = Some(Instant::now());
+            }
             let gpu_temp = gpu_telemetry.dgpu_temp;
             let igpu_temp = gpu_telemetry.igpu_temp;
             let dgpu_suspended = gpu_telemetry.dgpu_suspended;
@@ -853,4 +876,23 @@ pub fn setup_system_page_callbacks(ui: &MainWindow, _states: Arc<Mutex<Config>>)
             })
             .ok();
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gpu_readings_are_spaced_out_only_while_awake_on_battery() {
+        let recent = Some(Duration::from_secs(2));
+        assert!(gpu_telemetry_due(false, false, recent));
+        assert!(gpu_telemetry_due(true, true, recent));
+        assert!(gpu_telemetry_due(true, false, None));
+        assert!(!gpu_telemetry_due(true, false, recent));
+        assert!(gpu_telemetry_due(
+            true,
+            false,
+            Some(GPU_TELEMETRY_BATTERY_INTERVAL)
+        ));
+    }
 }
